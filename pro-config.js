@@ -4,7 +4,7 @@
 window.PRO_CFG = {
   modo: 'pix',                       // 'pix' (site/APKPure) ou 'play' (o build da Play troca sozinho)
   app: 'floreado',
-  produtoId: 'pro_desbloqueio',      // ID do produto no Google Play Console (crie igual no app novo)
+  produtoId: 'https://script.google.com/macros/s/AKfycbwx_CEnVMpRdDSI1mkXNNoLwQLf0X_0gCHZRuWYfosaGGJUz3bxhFyc-zOviWb64sVH/exec',      // ID do produto no Google Play Console (crie igual no app novo)
   freeHinos: 10,                     // hinos completos grátis
   freeHinosPlay: 10,
   previewSec: 15,                    // prévia dos demais hinos (segundos)

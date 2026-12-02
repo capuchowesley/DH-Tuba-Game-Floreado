@@ -13,7 +13,7 @@ CANAL="${1:-apkpure}"; [ "$CANAL" = play ] || CANAL=apkpure
 TESTE=true; [ "${2:-}" = producao ] && TESTE=false
 LIBERA=false; [ "${3:-}" = liberado ] && LIBERA=true
 [ "$TESTE" = false ] && [ "$LIBERA" = true ] && { echo "Produção não pode sair liberada."; exit 1; }
-KS_DIR="$HOME/dh-keystore"
+KS_DIR="$HOME/dh-floreado-keystore"
 echo "Repositório: $REPO"
 
 # 1) Java (para o keytool)
@@ -35,7 +35,7 @@ gh auth setup-git >/dev/null 2>&1                    # o git push passa a usar o
 
 # 3) Envia o código para o GitHub (o workflow precisa estar lá)
 touch .gitignore
-for p in apk-out/ dh-keystore-backup/ '*.keystore'; do grep -qxF "$p" .gitignore || echo "$p" >> .gitignore; done   # nunca sobe APK nem chave
+for p in apk-out/ dh-floreado-keystore-backup/ '*.keystore'; do grep -qxF "$p" .gitignore || echo "$p" >> .gitignore; done   # nunca sobe APK nem chave
 if [ -n "$(git status --porcelain)" ]; then
   git add -A && git commit -q -m "Atualização do app" && echo "Alterações salvas."
 fi
@@ -49,7 +49,7 @@ else
   if [ ! -f "$KS_DIR/release.keystore" ]; then
     PASS=$(openssl rand -base64 24 | tr -dc 'A-Za-z0-9' | head -c 20)
     keytool -genkeypair -keystore "$KS_DIR/release.keystore" -alias dhkey -keyalg RSA -keysize 2048 \
-      -validity 10000 -storepass "$PASS" -keypass "$PASS" -dname "CN=DigitaHinos, O=DH, C=BR" >/dev/null 2>&1 || { echo "Falha ao criar a chave."; exit 1; }
+      -validity 10000 -storepass "$PASS" -keypass "$PASS" -dname "CN=DigitaHinos Floreado, O=DH, C=BR" >/dev/null 2>&1 || { echo "Falha ao criar a chave."; exit 1; }
     printf 'alias: dhkey\nsenha: %s\n' "$PASS" > "$KS_DIR/senha.txt"
     echo "Chave criada em $KS_DIR"
   fi

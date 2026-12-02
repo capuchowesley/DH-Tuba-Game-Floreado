@@ -1,0 +1,6 @@
+{
+  "appId": "com.digitahinos.floreado",
+  "appName": "DigitaHinos Floreado",
+  "webDir": "www",
+  "server": { "androidScheme": "https" }
+}

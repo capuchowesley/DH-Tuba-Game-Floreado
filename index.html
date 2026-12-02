@@ -524,7 +524,7 @@ const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.
 function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('on');clearTimeout(toast._t);toast._t=setTimeout(()=>t.classList.remove('on'),2600);}
 
 /* ---------- configurações ---------- */
-const SET_DEF={subdiv:false,subUnit:'auto',voice:1,valves:4,key:'bb',speed:100,mode:'normal',fall:'normal',win:'normal',names:'solfa',backing:true,backVol:55,vol:90,staff:true,vibrate:true,latency:0};
+const SET_DEF={subdiv:false,subUnit:'auto',voice:1,valves:4,key:'bb',speed:100,mode:'normal',fall:'normal',win:'normal',names:'solfa',backing:true,backVol:55,vol:90,staff:true,vibrate:true,latency:0,lite:true};
 const S=Object.assign({},SET_DEF,store.get('dhf_set',{}));
 const saveS=()=>store.set('dhf_set',S);
 
@@ -702,7 +702,8 @@ function initAudio(){
     if(!window.Tone){AU.mode='none';setBadge();AU.promise=Promise.resolve();return AU.promise;}
     AU.promise=(async()=>{
         let out=Tone.getDestination();
-        try{const lim=new Tone.Limiter(-1).connect(out);const rev=new Tone.Reverb({decay:2,preDelay:.012,wet:.14}).connect(lim);await rev.generate();out=rev;}catch(e){}
+        if(S.lite){try{Tone.getContext().lookAhead=.15;}catch(e){}}
+        if(!S.lite)try{const lim=new Tone.Limiter(-1).connect(out);const rev=new Tone.Reverb({decay:2,preDelay:.012,wet:.14}).connect(lim);await rev.generate();out=rev;}catch(e){}
         AU.out=out;
         loadClarinet(out);
         const okSampler=s=>{AU.sampler=s;AU.mode='trumpet';AU.ready=true;applyVol();
@@ -736,10 +737,10 @@ async function openReady(h){
     $('load').classList.add('on');
     try{
         const sc=await loadScore(h);
-        const vs=voicesOf(sc);
+        const vsAll=voicesOf(sc);const vs=vsAll.filter(v=>v.name!=='Soprano');if(!vs.length)vs.push(...vsAll);   // só o baixo é jogável; o soprano (clarinete) é só o fundo musical
         CUR={h,sc,vs,vid:null,spd:S.speed/100,mode:S.mode};
         // voz padrão (se o hino tiver)
-        const pref=['Soprano','Baixo'][S.voice]||'Baixo';
+        const pref='Baixo';
         const m=vs.find(v=>v.name===pref);CUR.vid=m?m.id:(S.voice===1?vs[vs.length-1].id:vs[0].id);   // sem a voz pedida: baixo = última voz do hino
         $('rN').textContent=String(h.n).padStart(3,'0');$('rT').textContent=h.t;
         drawReady();
@@ -752,7 +753,7 @@ async function openReady(h){
 function drawReadyBase(){
     const box=$('rVoices');box.innerHTML='';
     CUR.vs.forEach(v=>{const b=document.createElement('button');b.className='chip'+(v.id===CUR.vid?' on':'');
-        b.innerHTML=v.name+'<small>'+(v.name==='Soprano'?'clarinete · digitação 1 oitava abaixo':v.name==='Baixo'?'tuba · arranjo floreado':'como escrito')+'</small>';
+        b.innerHTML=v.name+'<small>'+(v.name==='Soprano'?'clarinete (fundo)':v.name==='Baixo'?'tuba · arranjo floreado':'como escrito')+'</small>';
         b.onclick=()=>{CUR.vid=v.id;drawReady();};box.appendChild(b);});
     $('rSpd').value=Math.round(CUR.spd*100);$('rSpdV').textContent=Math.round(CUR.spd*100)+'%';
     const mk=(id,opts,key,after)=>{const m=$(id);m.innerHTML='';opts.forEach(([k,l])=>{const b=document.createElement('button');b.textContent=l;b.className=S[key]===k?'on':'';b.onclick=()=>{S[key]=k;saveS();after&&after();drawReady();};m.appendChild(b);});};
@@ -773,7 +774,7 @@ $('rGo').onclick=()=>{ $('mReady').classList.remove('on'); startGame(); };
 
 /* ---------- jogo ---------- */
 let cH,xH,cS,xS,dpr=1,rafId=0,pumpId=0,wake=null;
-function sizeCanvases(){dpr=Math.min(window.devicePixelRatio||1,2.5);
+function sizeCanvases(){dpr=Math.min(window.devicePixelRatio||1,S.lite?1.5:2.5);
     ['cHw','cStaff'].forEach(id=>{const c=$(id),r=c.getBoundingClientRect();c.width=Math.max(2,Math.round(r.width*dpr));c.height=Math.max(2,Math.round(r.height*dpr));});
     cH=$('cHw');xH=cH.getContext('2d');cS=$('cStaff');xS=cS.getContext('2d');}
 window.addEventListener('resize',()=>{if($('sGame').classList.contains('on')&&G.state!=='idle')sizeCanvases();});
@@ -781,8 +782,16 @@ async function unlockAudio(){
     if(window.Tone){try{await Tone.start();}catch(e){}}else{try{await rawCtx().resume();}catch(e){}}
     await initAudio();
 }
+/* modo leve: aquece os sons (decodifica e toca uma nota muda) para não travar no meio da música */
+function warmUp(){[AU.sampler,AU.clar].forEach(s=>{try{s&&s.triggerAttackRelease&&s.triggerAttackRelease('C3',.05,rawCtx().currentTime,0.001);}catch(e){}});}
+async function waitSounds(ms){const t0=Date.now();
+    while(Date.now()-t0<ms&&(!AU.sampler||!AU.clar)&&window.Tone)await new Promise(r=>setTimeout(r,150));}
 async function startGame(){
-    await unlockAudio();
+    const lite=!!S.lite;
+    if(lite){$('load').textContent='Carregando sons…';$('load').classList.add('on');}
+    try{await unlockAudio();
+        if(lite){await waitSounds(20000);warmUp();await new Promise(r=>setTimeout(r,250));}}
+    finally{$('load').classList.remove('on');$('load').textContent='Carregando hino…';}
     go('sGame');
     await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
     launch();
@@ -813,7 +822,7 @@ function beginRun(p0){
 function tNow(){return rawCtx().currentTime-G.a0-lat();}
 function pump(){
     if(!G||G.state!=='play')return;
-    const c=rawCtx(),ahead=c.currentTime+.3;
+    const c=rawCtx(),ahead=c.currentTime+(S.lite?.6:.3);
     while(G.bi<G.back.length){const e=G.back[G.bi],when=G.a0+e.t;
         if(when>ahead)break;
         G.bi++;
@@ -1063,7 +1072,6 @@ function renderSettings(){
         r.innerHTML='<input type="range" min="'+min+'" max="'+max+'" step="'+step+'"><output></output>';d.appendChild(r);
         const i=r.children[0],o=r.children[1];i.value=S[key];o.textContent=fmt(S[key]);
         i.oninput=()=>{S[key]=+i.value;o.textContent=fmt(S[key]);saveS();after&&after();};};
-    seg('Voz padrão','Baixo: arranjo da tuba, no alcance da tuba. Soprano: arranjo do clarinete; a digitação usa uma oitava abaixo, mas o som é de clarinete.','voice',[[0,'Soprano (clarinete)'],[1,'Baixo (tuba)']]);
     seg('Número de pistões','4 pistões alcança notas mais graves (Si0 em BBb). Com 3 pistões o mais grave é Mi1 e a digitação muda.','valves',[[3,'3 pistões'],[4,'4 pistões']]);
     seg('Afinação da tuba','Si♭ (BBb), Dó (CC), Mi♭ (EEb) ou Fá (F). Mesma digitação; o alcance sobe conforme a afinação.','key',TUNINGS);
     rng('Velocidade do hino','Mais lento ajuda a aprender.','speed',40,120,5,v=>v+'%');
@@ -1073,10 +1081,11 @@ function renderSettings(){
     seg('Velocidade da queda das notas',null,'fall',[['lenta','Lenta'],['normal','Normal'],['rapida','Rápida']]);
     seg('Tolerância de tempo',null,'win',[['estreita','Estreita'],['normal','Normal'],['larga','Larga']]);
     seg('Nome das notas',null,'names',[['solfa','Dó Ré Mi'],['cifra','C D E']]);
-    seg('Acompanhamento','As outras vozes tocam sozinhas enquanto você toca a sua.','backing',[[true,'Ligado'],[false,'Desligado']]);
-    rng('Volume do acompanhamento',null,'backVol',0,100,5,v=>v+'%');
+    seg('Clarinete de fundo (soprano)','O soprano toca sozinho, com som de clarinete, para você saber onde está na melodia enquanto toca o baixo.','backing',[[true,'Ligado'],[false,'Desligado']]);
+    rng('Volume do clarinete de fundo',null,'backVol',0,100,5,v=>v+'%');
     rng('Volume geral',null,'vol',10,100,5,v=>v+'%',applyVol);
     seg('Partitura no topo',null,'staff',[[true,'Mostrar'],[false,'Ocultar']]);
+    seg('Modo leve (otimizado)','Carrega os sons antes de começar, deixa o áudio mais estável e reduz efeitos e gráficos. Recomendado em celulares simples ou se o som estiver picotando.','lite',[[true,'Ligado'],[false,'Desligado']]);
     seg('Vibração ao acertar',null,'vibrate',[[true,'Ligada'],[false,'Desligada']]);
     rng('Ajuste de atraso do som','Se as notas parecem chegar cedo ou tarde demais (fone Bluetooth, por exemplo), ajuste aqui.','latency',-200,400,10,v=>(v>0?'+':'')+v+' ms');
     const d=card('Recordes');const b=document.createElement('button');b.className='danger';b.textContent='Apagar todos os recordes';b.onclick=()=>{if(confirm('Apagar todos os recordes e estrelas?')){store.set('dhf_rec',{});toast('Recordes apagados');}};d.appendChild(b);
@@ -1357,6 +1366,9 @@ if('serviceWorker' in navigator&&location.protocol!=='file:'){navigator.serviceW
 setTimeout(()=>{try{initAudio();}catch(e){}},1200);
 proInit();
 
+
+/* modo leve: baixa/decodifica os sons já no primeiro toque na tela */
+(function(){const f=()=>{document.removeEventListener('pointerdown',f,true);if(S.lite&&!AU.promise){try{unlockAudio();}catch(e){}}};document.addEventListener('pointerdown',f,true);})();
 </script>
 </body>
 </html>

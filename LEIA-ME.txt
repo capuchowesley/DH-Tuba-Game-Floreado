@@ -2,4 +2,4 @@ DigitaHinos Floreado - o que copiar do seu repositório original (DH-Tuba-Game)
 - manifest.json (trocar nome para "DigitaHinos Floreado")
 - pro-config.js, icons/, lib/Tone.js, sons/tuba/
 - package.json e capacitor.config.json (trocar appName/appId)
-Já incluídos: index.html, sw.js, terms.html, hinos/ (480 arranjados, só Soprano+Baixo), sons/clarinete/ (CC-BY 3.0, tonejs-instruments).
+Modo leve: ligado por padrão (Configurações). Já incluídos: index.html, sw.js, terms.html, hinos/ (480 arranjados, só Soprano+Baixo), sons/clarinete/ (CC-BY 3.0, tonejs-instruments).

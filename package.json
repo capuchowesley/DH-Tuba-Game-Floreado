@@ -1,0 +1,17 @@
+{
+  "name": "digitahinos-floreado",
+  "version": "1.0.0",
+  "private": true,
+  "description": "DigitaHinos Floreado - hinos em arranjo floreado para tuba e clarinete",
+  "scripts": {
+    "prepare:www": "node scripts/prepare-www.js"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.0.0",
+    "@capacitor/cli": "^8.0.0",
+    "@capacitor/core": "^8.0.0",
+    "@capacitor/device": "^8.0.0",
+    "@capacitor-community/admob": "^8.0.0",
+    "@capgo/native-purchases": "^8.0.0"
+  }
+}

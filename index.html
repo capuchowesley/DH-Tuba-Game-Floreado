@@ -598,7 +598,7 @@ $('q').addEventListener('input',renderHinos);
 const SCORES=new Map();
 async function loadScore(h){
     if(SCORES.has(h.f)) return SCORES.get(h.f);
-    const r=await fetch('hinos/'+h.f); if(!r.ok) throw new Error('arquivo não encontrado');
+    const r=await fetch('hinos/'+h.f,{cache:'no-cache'}); if(!r.ok) throw new Error('arquivo não encontrado');
     const sc=parseMusicXML(await readScoreXmlText(await r.arrayBuffer()));
     SCORES.set(h.f,sc); return sc;
 }

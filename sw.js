@@ -1,5 +1,5 @@
 // Mude este número a CADA publicação nova no GitHub (v3 -> v4 -> v5...)
-const CACHE_NAME = 'dh-floreado-v1';
+const CACHE_NAME = 'dh-floreado-v2';
 const CORE = ['./', './index.html', './manifest.json', './pro-config.js'];
 const EXTRA = [
   './icon-192x192.png', './icon-512x512.png', './apple-touch-icon.png', './favicon-32x32.png',
@@ -58,7 +58,7 @@ self.addEventListener('fetch', event => {
   // Páginas e arquivos do próprio app (html, js, css, json): REDE PRIMEIRO, cache só se estiver offline.
   // Assim, cada atualização subida no GitHub aparece na hora.
   const sameOrigin = url.origin === self.location.origin;
-  const isAppFile = sameOrigin && (req.mode === 'navigate' || /\.(html|js|css|json)$/.test(url.pathname) || url.pathname.endsWith('/'));
+  const isAppFile = sameOrigin && (req.mode === 'navigate' || /\.(html|js|css|json|mxl)$/.test(url.pathname) || url.pathname.endsWith('/'));
   if (isAppFile) {
     event.respondWith(
       fetch(req, { cache: 'no-cache' }).then(res => {
